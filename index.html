@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Decrees of Measure</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Syne:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0C0F13;
+      --surface:   #111520;
+      --border-s:  rgba(255,255,255,0.05);
+      --border-d:  rgba(255,255,255,0.09);
+      --text-p:    #E8EDF2;
+      --text-s:    #56626C;
+      --text-m:    #3E4A54;
+      --serif:     'Cormorant Garamond', Georgia, serif;
+      --sans:      'Syne', sans-serif;
+      --accent-foundation:  #1A6BD4;
+      --accent-equations:   #14A8C8;
+      --accent-application: #6A9FD4;
+      --accent-growth:      #2EC4B0;
+      --accent-output:      #4A8FCC;
+      --accent: var(--accent-foundation);
+    }
+
+    html { font-size: 16px; }
+
+    body {
+      background: var(--bg);
+      color: var(--text-p);
+      font-family: var(--sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      opacity: 0.4;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── LAYOUT ─────────────────────── */
+    .screen { display: none; min-height: 100vh; position: relative; z-index: 1; }
+    .screen.active { display: flex; }
+
+    /* ─── ONBOARDING ─────────────────── */
+    #screen-onboarding { flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1.5rem; }
+    .ob-eyebrow { font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-m); margin-bottom: 1.5rem; text-align: center; }
+    .ob-title { font-family: var(--serif); font-size: clamp(42px,7vw,72px); font-weight: 300; color: var(--text-p); text-align: center; line-height: 1.05; margin-bottom: 0.6rem; letter-spacing: -0.01em; }
+    .ob-title em { font-style: italic; color: var(--text-s); }
+    .ob-rule { width: 40px; height: 1px; background: var(--border-d); margin: 1.8rem auto; }
+    .ob-desc { font-size: 13px; color: var(--text-s); line-height: 1.75; text-align: center; max-width: 400px; margin: 0 auto 2.5rem; }
+    .ob-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; max-width: 480px; margin-bottom: 1.5rem; }
+    .ob-mode { background: var(--surface); border: 0.5px solid var(--border-d); border-radius: 10px; padding: 1.25rem 1.1rem; cursor: pointer; transition: border-color 0.2s, background 0.2s; text-align: left; }
+    .ob-mode:hover { border-color: rgba(255,255,255,0.14); }
+    .ob-mode.selected { border-color: var(--accent); background: rgba(26,107,212,0.07); }
+    .ob-mode-icon { font-size: 18px; margin-bottom: 0.6rem; display: block; opacity: 0.7; }
+    .ob-mode-title { font-size: 13px; font-weight: 600; color: var(--text-p); margin-bottom: 4px; display: block; }
+    .ob-mode-desc { font-size: 11px; color: var(--text-m); line-height: 1.5; }
+    .ob-project-wrap { width: 100%; max-width: 480px; margin-bottom: 1.5rem; overflow: hidden; max-height: 0; transition: max-height 0.3s ease, opacity 0.3s; opacity: 0; }
+    .ob-project-wrap.visible { max-height: 80px; opacity: 1; }
+    .ob-project-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-m); margin-bottom: 8px; display: block; }
+    .ob-project-input { width: 100%; background: var(--surface); border: 0.5px solid var(--border-d); border-radius: 8px; padding: 0.75rem 1rem; font-family: var(--sans); font-size: 14px; color: var(--text-p); outline: none; transition: border-color 0.2s; }
+    .ob-project-input::placeholder { color: var(--text-m); }
+    .ob-project-input:focus { border-color: rgba(26,107,212,0.5); }
+    .ob-btn { background: var(--accent); color: var(--bg); border: none; border-radius: 8px; padding: 0.875rem 2.5rem; font-family: var(--sans); font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; transition: opacity 0.2s, transform 0.15s; }
+    .ob-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .ob-btn:active { transform: translateY(0); }
+    .ob-btn:disabled { opacity: 0.3; cursor: default; transform: none; }
+    .ob-footer { margin-top: 3rem; font-size: 10px; color: var(--text-m); letter-spacing: 0.1em; text-align: center; }
+
+    /* ─── CHAPTER SHELL ──────────────── */
+    #screen-chapter { flex-direction: column; align-items: center; padding: 3rem 1.5rem 2rem; }
+    .ch-shell { width: 100%; max-width: 560px; }
+    .ch-progress { display: flex; justify-content: center; gap: 7px; margin-bottom: 2.5rem; }
+    .ch-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border-d); transition: background 0.25s, transform 0.2s; cursor: default; }
+    .ch-dot.active { background: var(--accent); transform: scale(1.25); }
+    .ch-dot.done { background: rgba(26,107,212,0.3); }
+    .ch-eyebrow { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-m); margin-bottom: 0.5rem; }
+    .ch-title { font-family: var(--serif); font-size: clamp(32px,6vw,46px); font-weight: 400; color: var(--text-p); line-height: 1; margin-bottom: 0.75rem; letter-spacing: -0.01em; }
+    .ch-divider { width: 32px; height: 1px; background: var(--accent); opacity: 0.4; margin-bottom: 1rem; }
+    .ch-desc { font-size: 13px; color: var(--text-s); line-height: 1.75; margin-bottom: 2rem; padding-bottom: 1.75rem; border-bottom: 0.5px solid var(--border-s); }
+
+    /* ─── SLIDER ──────────────────────── */
+    .sl-block { margin-bottom: 2rem; }
+    .sl-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3px; }
+    .sl-name { font-size: 14px; font-weight: 600; color: var(--text-p); letter-spacing: 0.01em; }
+    .sl-num { font-size: 22px; font-weight: 500; color: var(--accent); font-variant-numeric: tabular-nums; min-width: 40px; text-align: right; }
+    .sl-sub { font-size: 11.5px; color: var(--text-m); margin-bottom: 10px; line-height: 1.5; }
+    input[type="range"] { width: 100%; height: 2px; -webkit-appearance: none; appearance: none; background: rgba(26,107,212,0.15); border-radius: 2px; outline: none; cursor: pointer; display: block; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); cursor: pointer; box-shadow: 0 0 0 5px rgba(26,107,212,0.12); transition: box-shadow 0.15s; }
+    input[type="range"]::-webkit-slider-thumb:hover { box-shadow: 0 0 0 7px rgba(26,107,212,0.18); }
+    input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: none; cursor: pointer; }
+
+    /* ─── COMP ZONE ───────────────────── */
+    .comp-zone { background: rgba(26,107,212,0.06); border: 0.5px solid rgba(26,107,212,0.2); border-radius: 10px; padding: 1.1rem 1.25rem; display: grid; grid-template-columns: repeat(3,1fr); gap: 0.75rem; margin-bottom: 1.25rem; }
+    .comp-zone.cols-2 { grid-template-columns: repeat(2,1fr); }
+    .comp-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-m); margin-bottom: 4px; }
+    .comp-value { font-size: 22px; font-weight: 500; color: var(--text-p); font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+    .comp-note { font-size: 10px; color: var(--text-m); }
+
+    /* ─── ALIGN BAR ───────────────────── */
+    .align-bar { width: 100%; height: 2px; background: var(--border-s); border-radius: 2px; overflow: hidden; margin-bottom: 1.5rem; }
+    .align-fill { height: 100%; border-radius: 2px; transition: width 0.25s, background-color 0.25s; }
+
+    /* ─── CTX NOTE ────────────────────── */
+    .ctx-note { font-size: 12.5px; color: var(--text-s); line-height: 1.7; padding: 0.9rem 1rem 0.9rem 1.1rem; border-left: 2px solid rgba(26,107,212,0.35); background: rgba(26,107,212,0.04); border-radius: 0 6px 6px 0; margin-bottom: 2.5rem; }
+
+    /* ─── WEIGHT VISUAL (Ch 2) ────────── */
+    .weight-visual { margin-bottom: 1.25rem; }
+    .weight-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 10px; }
+    .weight-row-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-m); width: 76px; flex-shrink: 0; }
+    .weight-bar-track { flex: 1; height: 3px; background: var(--border-s); border-radius: 3px; overflow: hidden; }
+    .weight-bar-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.25s; }
+    .weight-row-val { font-size: 16px; font-weight: 500; color: var(--accent); width: 20px; text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* ─── BALANCE GRID (Ch 3) ─────────── */
+    .balance-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border-s); border-radius: 10px; overflow: hidden; margin-bottom: 1.25rem; }
+    .balance-cell { background: var(--surface); padding: 1.1rem 1.25rem; }
+    .balance-cell-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-m); margin-bottom: 6px; }
+    .balance-cell-value { font-size: 28px; font-weight: 500; color: var(--text-p); font-variant-numeric: tabular-nums; line-height: 1; margin-bottom: 3px; }
+    .balance-cell-note { font-size: 11px; color: var(--text-m); }
+    .balance-index-row { background: rgba(26,107,212,0.06); border: 0.5px solid rgba(26,107,212,0.2); border-radius: 10px; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+    .bi-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-m); }
+    .bi-value { font-size: 28px; font-weight: 500; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .bi-desc { font-size: 11px; color: var(--text-m); margin-top: 2px; }
+
+    /* ─── TOGGLE (Ch 6) ───────────────── */
+    .dt-toggle-wrap { margin-bottom: 2rem; }
+    .dt-toggle-label { font-size: 14px; font-weight: 600; color: var(--text-p); margin-bottom: 3px; display: block; }
+    .dt-toggle-sub { font-size: 11.5px; color: var(--text-m); margin-bottom: 12px; }
+    .dt-toggle { display: inline-flex; background: var(--surface); border: 0.5px solid var(--border-d); border-radius: 8px; padding: 3px; }
+    .dt-opt { font-family: var(--sans); font-size: 12px; font-weight: 500; padding: 7px 18px; border-radius: 6px; border: none; cursor: pointer; background: transparent; color: var(--text-m); transition: all 0.2s; letter-spacing: 0.04em; }
+    .dt-opt.active { background: var(--accent); color: var(--bg); }
+
+    /* ─── SEASON SELECTOR (Ch 7) ──────── */
+    .season-grid { display: flex; flex-direction: column; gap: 8px; margin-bottom: 2rem; }
+    .season-btn { background: var(--surface); border: 0.5px solid var(--border-d); border-radius: 8px; padding: 0.9rem 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: border-color 0.2s, background 0.2s; text-align: left; width: 100%; font-family: var(--sans); }
+    .season-btn:hover { border-color: rgba(255,255,255,0.14); }
+    .season-btn.selected { border-color: var(--accent); background: rgba(106,159,212,0.08); }
+    .season-btn-name { font-size: 13px; font-weight: 600; color: var(--text-p); display: block; }
+    .season-btn-desc { font-size: 11px; color: var(--text-m); margin-top: 2px; display: block; }
+    .season-btn-check { color: var(--accent); font-size: 14px; opacity: 0; transition: opacity 0.2s; flex-shrink: 0; margin-left: 1rem; }
+    .season-btn.selected .season-btn-check { opacity: 1; }
+
+    /* ─── GROWTH SCORE (Ch 8) ─────────── */
+    .growth-score-row { display: flex; align-items: center; justify-content: space-between; background: rgba(46,196,176,0.06); border: 0.5px solid rgba(46,196,176,0.2); border-radius: 10px; padding: 1.1rem 1.25rem; margin-bottom: 1rem; }
+    .gs-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-m); }
+    .gs-note { font-size: 11px; color: var(--text-m); margin-top: 3px; }
+    .gs-value { font-size: 36px; font-weight: 500; color: var(--text-p); font-variant-numeric: tabular-nums; line-height: 1; }
+    .gs-max { font-size: 14px; color: var(--text-m); font-weight: 400; }
+    .decree-preview-row { display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 1rem; background: var(--surface); border-radius: 8px; margin-bottom: 1.5rem; border: 0.5px solid var(--border-s); }
+    .dp-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-m); }
+    .dp-value { font-size: 22px; font-weight: 500; color: var(--text-p); font-variant-numeric: tabular-nums; }
+
+    /* ─── NAV ─────────────────────────── */
+    .ch-nav { display: flex; justify-content: space-between; align-items: center; padding-top: 1.75rem; border-top: 0.5px solid var(--border-s); margin-top: auto; }
+    .nav-btn { font-family: var(--sans); font-size: 12px; color: var(--text-m); background: transparent; border: 0.5px solid var(--border-s); padding: 8px 16px; border-radius: 6px; cursor: pointer; transition: color 0.15s, border-color 0.15s; letter-spacing: 0.04em; }
+    .nav-btn:hover { color: var(--text-p); border-color: var(--border-d); }
+    .nav-btn:disabled { opacity: 0.2; cursor: default; }
+    .nav-btn.nav-next { background: var(--surface); }
+    .nav-chapter-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-m); }
+
+    /* ─── RESPONSIVE ──────────────────── */
+    @media (max-width: 480px) {
+      .ob-modes { grid-template-columns: 1fr; }
+      .comp-zone { gap: 0.5rem; }
+      .comp-value { font-size: 18px; }
+      #screen-chapter { padding: 2rem 1.25rem 1.5rem; }
+    }
+
+    /* ─── ANIMATION ───────────────────── */
+    .fade-in { animation: fadeIn 0.4s ease both; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    .slide-in { animation: slideIn 0.3s ease both; }
+    @keyframes slideIn { from { opacity:0; transform:translateX(14px); } to { opacity:1; transform:translateX(0); } }
+
+    /* ─── OUTPUT SCREEN ───────────────── */
+    #screen-output { flex-direction: column; align-items: center; padding: 3rem 1.5rem 4rem; }
+    .out-shell { width: 100%; max-width: 560px; }
+
+    .out-header { text-align: center; margin-bottom: 2.5rem; }
+    .out-eyebrow { font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-m); margin-bottom: 0.75rem; }
+    .out-project { font-family: var(--serif); font-size: clamp(28px,5vw,42px); font-weight: 300; color: var(--text-p); line-height: 1.1; letter-spacing: -0.01em; }
+    .out-rule { width: 40px; height: 1px; background: rgba(74,143,204,0.4); margin: 1.5rem auto; }
+
+    /* score circle */
+    .score-wrap { display: flex; justify-content: center; margin-bottom: 2rem; }
+    .score-svg { width: 180px; height: 180px; }
+    .score-track { fill: none; stroke: rgba(255,255,255,0.05); stroke-width: 7; }
+    .score-ring { fill: none; stroke: #4A8FCC; stroke-width: 7; stroke-linecap: round;
+      transform: rotate(-90deg); transform-origin: 50% 50%;
+      transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1); }
+    .score-num { font-family: 'Cormorant Garamond', serif; font-size: 44px; font-weight: 300; fill: #E8EDF2; }
+    .score-label { font-family: 'Syne', sans-serif; font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; fill: #3E4A54; }
+
+    /* phase breakdown */
+    .phase-breakdown { background: var(--surface); border: 0.5px solid var(--border-s); border-radius: 12px; padding: 1.25rem; margin-bottom: 2rem; }
+    .phase-breakdown-title { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-m); margin-bottom: 1.1rem; }
+    .phase-row { display: grid; grid-template-columns: 90px 1fr 32px; align-items: center; gap: 0.75rem; margin-bottom: 0.9rem; }
+    .phase-row:last-child { margin-bottom: 0; }
+    .phase-row-label { font-size: 11px; color: var(--text-m); letter-spacing: 0.04em; }
+    .phase-bar-track { height: 3px; background: var(--border-s); border-radius: 3px; overflow: hidden; }
+    .phase-bar-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+    .phase-row-val { font-size: 12px; font-weight: 600; color: var(--text-p); text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* reflection */
+    .reflection-wrap { margin-bottom: 2rem; }
+    .reflection-title { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-m); margin-bottom: 1.25rem; }
+    .reflection-p { font-size: 14px; color: var(--text-s); line-height: 1.8; margin-bottom: 1.25rem; font-family: var(--serif); font-weight: 300; letter-spacing: 0.01em; }
+    .reflection-p:last-child { margin-bottom: 0; }
+    .reflection-divider { width: 100%; height: 0.5px; background: var(--border-s); margin: 1.5rem 0; }
+
+    /* output actions */
+    .out-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 2.5rem; }
+    .out-btn { font-family: var(--sans); font-size: 12px; font-weight: 500; letter-spacing: 0.05em; border-radius: 7px; padding: 9px 18px; cursor: pointer; transition: all 0.2s; border: 0.5px solid var(--border-d); }
+    .out-btn-primary { background: #4A8FCC; color: var(--bg); border-color: #4A8FCC; }
+    .out-btn-primary:hover { opacity: 0.88; }
+    .out-btn-pdf { background: transparent; color: #4A8FCC; border-color: rgba(74,143,204,0.4); }
+    .out-btn-pdf:hover { background: rgba(74,143,204,0.1); }
+    .out-btn-pdf:disabled { opacity: 0.5; cursor: default; }
+    .out-btn-ghost { background: transparent; color: var(--text-m); }
+    .out-btn-ghost:hover { color: var(--text-p); border-color: rgba(255,255,255,0.14); }
+    .copy-confirm { font-size: 11px; color: #2EC4B0; margin-left: 0.5rem; opacity: 0; transition: opacity 0.3s; }
+    .copy-confirm.show { opacity: 1; }
+
+    /* key numbers summary */
+    .key-numbers { display: grid; grid-template-columns: repeat(3,1fr); gap: 1px; background: var(--border-s); border-radius: 10px; overflow: hidden; margin-bottom: 2rem; }
+    .kn-cell { background: var(--surface); padding: 0.9rem 1rem; }
+    .kn-label { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-m); margin-bottom: 4px; }
+    .kn-value { font-size: 20px; font-weight: 500; color: var(--text-p); font-variant-numeric: tabular-nums; }
+    .kn-note { font-size: 10px; color: var(--text-m); margin-top: 2px; }
+    /* ─── PHASE 4: FREE EXPLORE & STORAGE ── */
+    .ch-dot.clickable { cursor: pointer; }
+    .ch-dot.clickable:hover { transform: scale(1.5); opacity: 0.75; }
+    .ch-dot.active.clickable:hover { transform: scale(1.35); }
+
+    .free-badge-wrap { text-align: center; margin-bottom: 1.25rem; height: 20px; }
+    .free-badge-pill {
+      display: inline-block; font-size: 9px; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--text-m);
+      background: var(--surface); border: 0.5px solid var(--border-s);
+      padding: 3px 10px; border-radius: 20px;
+    }
+
+    .ob-continue {
+      display: none; width: 100%; max-width: 480px;
+      margin-top: 1.5rem; border-top: 0.5px solid var(--border-s); padding-top: 1.5rem;
+    }
+    .ob-continue-eyebrow {
+      font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--text-m); margin-bottom: 0.6rem;
+    }
+    .ob-continue-project {
+      font-family: var(--serif); font-size: 22px; font-weight: 300;
+      color: var(--text-p); margin-bottom: 0.25rem; line-height: 1.2;
+    }
+    .ob-continue-meta { font-size: 11px; color: var(--text-m); margin-bottom: 1.1rem; }
+    .ob-continue-actions { display: flex; gap: 0.75rem; align-items: center; }
+    .ob-continue-btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600;
+      background: rgba(26,107,212,0.12); color: #4A8FCC;
+      border: 0.5px solid rgba(26,107,212,0.3); border-radius: 7px;
+      padding: 8px 16px; cursor: pointer; letter-spacing: 0.04em;
+      transition: background 0.2s;
+    }
+    .ob-continue-btn:hover { background: rgba(26,107,212,0.2); }
+    .ob-continue-dismiss {
+      font-family: var(--sans); font-size: 12px; color: var(--text-m);
+      background: none; border: none; cursor: pointer; letter-spacing: 0.04em;
+      transition: color 0.2s;
+    }
+    .ob-continue-dismiss:hover { color: var(--text-p); }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════ ONBOARDING ══════════════════════════ -->
+<div class="screen active fade-in" id="screen-onboarding">
+  <p class="ob-eyebrow">A framework for intentional measure</p>
+  <h1 class="ob-title">The Decrees<br><em>of Measure</em></h1>
+  <div class="ob-rule"></div>
+  <p class="ob-desc">Eight chapters. Fifteen measures. One picture of where you stand — as a maker, a thinker, and a person with things at stake.</p>
+  <div class="ob-modes">
+    <button class="ob-mode selected" id="mode-project" onclick="selectMode('project')">
+      <span class="ob-mode-icon">◈</span>
+      <span class="ob-mode-title">Specific project</span>
+      <span class="ob-mode-desc">Measure something you're actively working on</span>
+    </button>
+    <button class="ob-mode" id="mode-abstract" onclick="selectMode('abstract')">
+      <span class="ob-mode-icon">◯</span>
+      <span class="ob-mode-title">Open exploration</span>
+      <span class="ob-mode-desc">Explore the framework without a fixed subject</span>
+    </button>
+  </div>
+  <div class="ob-project-wrap visible" id="project-wrap">
+    <label class="ob-project-label" for="project-name">Name your project</label>
+    <input class="ob-project-input" id="project-name" type="text"
+      placeholder="e.g. The Meridian Series, my rebrand, untitled essay..."
+      autocomplete="off" maxlength="60">
+  </div>
+  <button class="ob-btn" id="start-btn" onclick="startJourney()" disabled>Begin measuring</button>
+  <p class="ob-footer">The Decrees of Measure · A personal instrument</p>
+
+  <!-- Return visit banner — shown if saved session exists -->
+  <div class="ob-continue" id="ob-continue">
+    <p class="ob-continue-eyebrow">Saved session</p>
+    <p class="ob-continue-project" id="ob-continue-project">—</p>
+    <p class="ob-continue-meta" id="ob-continue-meta">—</p>
+    <div class="ob-continue-actions">
+      <button class="ob-continue-btn" onclick="continueSession()">Continue →</button>
+      <button class="ob-continue-dismiss" onclick="dismissContinue()">Start fresh instead</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ CHAPTER SHELL ══════════════════════════ -->
+<div class="screen" id="screen-chapter">
+  <div class="ch-shell">
+    <div class="free-badge-wrap" id="free-badge-wrap" style="display:none">
+      <span class="free-badge-pill">Free explore · tap any chapter</span>
+    </div>
+    <div class="ch-progress" id="ch-progress">
+      <div class="ch-dot active"></div>
+      <div class="ch-dot"></div>
+      <div class="ch-dot"></div>
+      <div class="ch-dot"></div>
+      <div class="ch-dot"></div>
+      <div class="ch-dot"></div>
+      <div class="ch-dot"></div>
+      <div class="ch-dot"></div>
+    </div>
+    <div id="ch-content"></div>
+    <nav class="ch-nav">
+      <button class="nav-btn" id="nav-prev" onclick="navigate(-1)">← previous</button>
+      <span class="nav-chapter-label" id="nav-label">1 of 8</span>
+      <button class="nav-btn nav-next" id="nav-next" onclick="navigate(1)">next →</button>
+    </nav>
+  </div>
+</div>
+
+<!-- ══════════════════════════ OUTPUT SCREEN ══════════════════════════ -->
+<div class="screen" id="screen-output">
+  <div class="out-shell fade-in">
+
+    <div class="out-header">
+      <p class="out-eyebrow">Your Decree</p>
+      <h2 class="out-project" id="out-project-name">—</h2>
+      <div class="out-rule"></div>
+    </div>
+
+    <!-- Score circle -->
+    <div class="score-wrap">
+      <svg class="score-svg" viewBox="0 0 200 200" role="img" aria-label="Decree Score">
+        <circle class="score-track" cx="100" cy="100" r="84"/>
+        <circle class="score-ring" id="score-ring" cx="100" cy="100" r="84"
+          stroke-dasharray="527.8" stroke-dashoffset="527.8"/>
+        <text class="score-num" id="score-num" x="100" y="94" text-anchor="middle">—</text>
+        <text class="score-label" x="100" y="118" text-anchor="middle">Decree Score</text>
+      </svg>
+    </div>
+
+    <!-- Phase breakdown -->
+    <div class="phase-breakdown">
+      <p class="phase-breakdown-title">Phase scores</p>
+      <div class="phase-row">
+        <span class="phase-row-label">Foundation</span>
+        <div class="phase-bar-track"><div class="phase-bar-fill" id="pb-foundation" style="width:0%;background:#1A6BD4"></div></div>
+        <span class="phase-row-val" id="pv-foundation">—</span>
+      </div>
+      <div class="phase-row">
+        <span class="phase-row-label">Equations</span>
+        <div class="phase-bar-track"><div class="phase-bar-fill" id="pb-equations" style="width:0%;background:#14A8C8"></div></div>
+        <span class="phase-row-val" id="pv-equations">—</span>
+      </div>
+      <div class="phase-row">
+        <span class="phase-row-label">Application</span>
+        <div class="phase-bar-track"><div class="phase-bar-fill" id="pb-application" style="width:0%;background:#6A9FD4"></div></div>
+        <span class="phase-row-val" id="pv-application">—</span>
+      </div>
+      <div class="phase-row">
+        <span class="phase-row-label">Growth</span>
+        <div class="phase-bar-track"><div class="phase-bar-fill" id="pb-growth" style="width:0%;background:#2EC4B0"></div></div>
+        <span class="phase-row-val" id="pv-growth">—</span>
+      </div>
+    </div>
+
+    <!-- Key numbers -->
+    <div class="key-numbers">
+      <div class="kn-cell">
+        <p class="kn-label">UM Number</p>
+        <p class="kn-value" id="kn-um">—</p>
+        <p class="kn-note">total significance</p>
+      </div>
+      <div class="kn-cell">
+        <p class="kn-label">ECF</p>
+        <p class="kn-value" id="kn-ecf">—</p>
+        <p class="kn-note">adaptability ratio</p>
+      </div>
+      <div class="kn-cell">
+        <p class="kn-label">DIC</p>
+        <p class="kn-value" id="kn-dic">—</p>
+        <p class="kn-note">tension ÷ resolution</p>
+      </div>
+    </div>
+
+    <!-- Reflection -->
+    <div class="reflection-wrap">
+      <p class="reflection-title">Your reflection</p>
+      <div id="reflection-body"></div>
+    </div>
+
+    <!-- Actions -->
+    <div class="out-actions">
+      <button class="out-btn out-btn-primary" onclick="copyReflection()">Copy reflection</button>
+      <button class="out-btn out-btn-pdf" id="pdf-btn" onclick="generatePDF()">Download PDF</button>
+      <span class="copy-confirm" id="copy-confirm">Copied</span>
+      <button class="out-btn out-btn-ghost" onclick="backToMeasures()">← Back to measures</button>
+      <button class="out-btn out-btn-ghost" onclick="startAgain()">Start again</button>
+    </div>
+
+    <p style="font-size:10px;color:var(--text-m);letter-spacing:0.1em;text-align:center">The Decrees of Measure · A personal instrument</p>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+const state = {
+  mode: 'project',
+  project: 'this work',
+  chapter: 0,
+  v: {
+    iv:5, pv:5,
+    ew:5, pw:5,
+    hv:5,
+    sf:1.5, af:5, rf:5, tl:5, rl:5,
+    cd:5, dt:'momentary',
+    ls:'building',
+    bs:5, ps:5, sa:5
+  }
+};
+
+// ══════════════════════════════════════════════
+// ACCENT
+// ══════════════════════════════════════════════
+const ACCENTS = [
+  '#1A6BD4','#1A6BD4','#1A6BD4',
+  '#14A8C8','#14A8C8',
+  '#6A9FD4','#6A9FD4',
+  '#2EC4B0'
+];
+
+function setAccent(ch) {
+  const a = ACCENTS[ch];
+  document.documentElement.style.setProperty('--accent', a);
+  const r = parseInt(a.slice(1,3),16), g = parseInt(a.slice(3,5),16), b = parseInt(a.slice(5,7),16);
+  document.querySelectorAll('input[type="range"]').forEach(el => {
+    el.style.background = `rgba(${r},${g},${b},0.15)`;
+  });
+}
+
+// ══════════════════════════════════════════════
+// ONBOARDING
+// ══════════════════════════════════════════════
+function selectMode(m) {
+  state.mode = m;
+  document.getElementById('mode-project').classList.toggle('selected', m==='project');
+  document.getElementById('mode-abstract').classList.toggle('selected', m==='abstract');
+  document.getElementById('project-wrap').classList.toggle('visible', m==='project');
+  checkStartBtn();
+}
+
+function checkStartBtn() {
+  const btn = document.getElementById('start-btn');
+  btn.disabled = state.mode==='project' && !document.getElementById('project-name').value.trim();
+}
+
+function startJourney() {
+  state.project = state.mode==='project'
+    ? document.getElementById('project-name').value.trim()
+    : 'this work';
+  document.getElementById('screen-onboarding').classList.remove('active');
+  document.getElementById('screen-chapter').classList.add('active');
+  renderChapter(0);
+}
+
+document.getElementById('project-name').addEventListener('input', checkStartBtn);
+
+// ══════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════
+function navigate(dir) {
+  if (dir === 1 && state.chapter === 7) { showDecree(); return; }
+  const next = state.chapter + dir;
+  if (next < 0 || next > 7) return;
+  state.chapter = next;
+  renderChapter(next);
+}
+
+function renderChapter(ch) {
+  setAccent(ch);
+  document.querySelectorAll('.ch-dot').forEach((d,i) => {
+    d.classList.toggle('active', i===ch);
+    d.classList.toggle('done', i<ch);
+  });
+  document.getElementById('nav-label').textContent = `${ch+1} of 8`;
+  document.getElementById('nav-prev').disabled = ch===0;
+  document.getElementById('nav-next').textContent = ch===7 ? 'your decree →' : 'next →';
+
+  const el2 = document.getElementById('ch-content');
+  el2.innerHTML = CHAPTERS[ch]();
+  el2.className = 'slide-in';
+  void el2.offsetWidth;
+
+  INITS[ch]();
+  updateDotClickability();
+  saveSession();
+}
+
+// ══════════════════════════════════════════════
+// TEMPLATE HELPERS
+// ══════════════════════════════════════════════
+const H = {
+  eyebrow: (n,p) => `<p class="ch-eyebrow">Chapter ${n} of 8 · ${p}</p>`,
+  title:   (t)   => `<h2 class="ch-title">${t}</h2><div class="ch-divider"></div>`,
+  desc:    (t)   => `<p class="ch-desc">${t}</p>`,
+  slider:  (id, label, sub, min, max, step, key, cb) => {
+    const raw = state.v[key];
+    const disp = step < 1 ? (+raw).toFixed(1) : raw;
+    return `<div class="sl-block">
+      <div class="sl-head"><span class="sl-name">${label}</span><span class="sl-num" id="n-${id}">${disp}</span></div>
+      <p class="sl-sub">${sub}</p>
+      <input type="range" min="${min}" max="${max}" step="${step}" value="${raw}" id="sl-${id}" oninput="${cb}">
+    </div>`;
+  },
+  note: (id='ctx-note') => `<div class="ctx-note" id="${id}"></div>`
+};
+
+// ══════════════════════════════════════════════
+// COMPUTED UTILITIES
+// ══════════════════════════════════════════════
+function getUM()  { const v=state.v; return Math.round((v.iv*v.pv)*((v.ew+v.pw)/2)*v.sf); }
+function getECF() { return (state.v.af/state.v.rf).toFixed(2); }
+function getDIC() { return (state.v.tl/state.v.rl).toFixed(2); }
+
+function setNote(text, id='ctx-note') { document.getElementById(id).textContent = text; }
+
+// ══════════════════════════════════════════════
+// CH 1 — VALUE
+// ══════════════════════════════════════════════
+function ch1() {
+  const iv = state.v.iv = +el('sl-iv').value;
+  const pv = state.v.pv = +el('sl-pv').value;
+  el('n-iv').textContent = iv; el('n-pv').textContent = pv;
+  const v = state.v;
+  const vp = iv*pv, gap = iv-pv, al = Math.round((1-Math.abs(gap)/9)*100);
+  el('comp-vp').textContent   = vp;
+  el('comp-gap').textContent  = sign(gap)+gap;
+  el('comp-al').textContent   = al+'%';
+  el('comp-gn').textContent   = gap>2?'intrinsic leads':gap<-2?'perception leads':gap===0?'in alignment':'near balance';
+  el('comp-an').textContent   = al>=80?'well aligned':al>=55?'tension present':'significant gap';
+  const fp = Math.min(v.iv,v.pv)/Math.max(v.iv,v.pv)*100;
+  bar('al-fill', fp, al>=80?'#2EC4B0':al>=55?'#1A6BD4':'#6A9FD4');
+
+  let note;
+  const proj = cap(state.project);
+  if      (gap>3)         note=`Intrinsic value leads by ${Math.abs(gap)}. ${proj} means considerably more to you than you expect others to receive from it. That distance is not a flaw — it is the signature of personal expression over market intent.`;
+  else if (gap<-3)        note=`Perceived value leads by ${Math.abs(gap)}. You believe this will land strongly with others — perhaps more than it personally moves you. Worth sitting with whether this work is fully yours.`;
+  else if (Math.abs(gap)<=1) note=`Intrinsic and perceived values are in close alignment. What you pour into this work maps closely to what you expect others to find there — a stable foundation from which to measure.`;
+  else                    note=`A gap of ${Math.abs(gap)} exists between your internal and external measure. This tension is not a problem — pure alignment can sometimes signal an absence of personal risk.`;
+  setNote(note);
+}
+
+// ══════════════════════════════════════════════
+// CH 2 — WEIGHT
+// ══════════════════════════════════════════════
+function ch2() {
+  const ew = state.v.ew = +el('sl-ew').value;
+  const pw = state.v.pw = +el('sl-pw').value;
+  el('n-ew').textContent = ew; el('n-pw').textContent = pw;
+  el('wv-ew').textContent = ew; el('wv-pw').textContent = pw;
+  el('ew-fill').style.width = (ew/10*100)+'%';
+  el('pw-fill').style.width = (pw/10*100)+'%';
+  const diff = ew-pw, harm = Math.round(Math.min(ew,pw)/Math.max(ew,pw)*100);
+  el('comp-wdiff').textContent    = sign(diff)+diff;
+  el('comp-wdn').textContent      = diff>2?'emotional leads':diff<-2?'practical leads':'near balance';
+  el('comp-wharm').textContent    = harm+'%';
+  el('comp-whn').textContent      = harm>=80?'well balanced':harm>=55?'some lean':'strong lean';
+
+  let note;
+  if      (diff>3)          note=`Emotional weight dominates at ${ew} against a practical weight of ${pw}. Decisions here will be felt before they are calculated. That is not weakness — it means the personal stakes are clear. Ensure the practical dimension is not being eclipsed.`;
+  else if (diff<-3)         note=`Practical weight of ${pw} leads significantly. This work is oriented toward consequence — measurable impact, real-world outcomes. The emotional dimension (${ew}) is present but secondary. Make sure it isn't being dismissed.`;
+  else if (Math.abs(diff)<=1) note=`Emotional and practical weight are in near balance — ${ew} and ${pw}. Decisions here draw equally from feeling and consequence. This is a sustainable configuration.`;
+  else                      note=`A modest lean of ${Math.abs(diff)} toward the ${diff>0?'emotional':'practical'}. The dominant weight is clear without being overwhelming — useful for decisions that require both feeling and follow-through.`;
+  setNote(note);
+}
+
+// ══════════════════════════════════════════════
+// CH 3 — BALANCE (synthesis)
+// ══════════════════════════════════════════════
+function ch3() {
+  const {iv,pv,ew,pw} = state.v;
+  const vAvg = ((iv+pv)/2).toFixed(1), wAvg = ((ew+pw)/2).toFixed(1);
+  const vGap = Math.abs(iv-pv), wGap = Math.abs(ew-pw);
+  const harmony = Math.round((1-(vGap+wGap)/18)*100);
+  const dom = ew>pw?'emotional':ew<pw?'practical':'balanced';
+  el('bal-vavg').textContent    = vAvg;
+  el('bal-wavg').textContent    = wAvg;
+  el('bal-vgap').textContent    = sign(iv-pv)+(iv-pv);
+  el('bal-dom').textContent     = dom;
+  el('bal-harmony').textContent = harmony+'%';
+  bar('bal-hfill', harmony, harmony>=75?'#2EC4B0':harmony>=50?'#1A6BD4':'#6A9FD4');
+
+  let note;
+  if      (harmony>=75) note=`Your value and weight layers are in strong harmony — a balanced foundation. The distance between what you value and what carries weight in this work is narrow, meaning your measures reinforce rather than compete with each other.`;
+  else if (harmony>=50) note=`Moderate harmony between value and weight layers. Some distance exists between the two — the work's significance and its load are not perfectly proportioned. This is common; the question is whether the gap is expanding or contracting.`;
+  else                  note=`Your value and weight layers are significantly misaligned. High value and low weight, or vice versa, suggests the work's meaning and its cost are out of proportion. This imbalance will resolve eventually — the question is whether you are directing that resolution.`;
+  setNote(note);
+}
+
+// ══════════════════════════════════════════════
+// CH 4 — HIDDEN VALUE
+// ══════════════════════════════════════════════
+function ch4() {
+  const hv = state.v.hv = +el('sl-hv').value;
+  el('n-hv').textContent = hv;
+  const {iv,pv} = state.v;
+  const vp = iv*pv, ext = vp+(hv*5), div = Math.round((hv/10)*100);
+  el('comp-ext').textContent    = ext;
+  el('comp-hvr').textContent    = hv;
+  el('comp-div').textContent    = div+'%';
+  el('comp-divn').textContent   = div>=70?'significant unseen reward':div>=40?'moderate hidden gain':'minimal hidden layer';
+
+  let note;
+  if      (hv>=8) note=`A hidden value of ${hv} signals significant unseen reward — growth, new capability, a shift in perspective. These returns are real even if no invoice captures them. They are often the most durable outcomes of creative labour.`;
+  else if (hv>=5) note=`Hidden value at ${hv} indicates meaningful personal reward beneath the visible output. The work is teaching you something. Factor this into any honest assessment of whether it is "worth it."`;
+  else if (hv>=3) note=`A hidden value of ${hv} is modest. Personal rewards beyond what others see are present but limited. Is the work sufficiently stretching you, or has it become primarily transactional?`;
+  else            note=`Hidden value at ${hv} is low. If the work returns little beyond what is visible and paid, its true cost is understated. Consider whether this is a temporary phase or a structural condition.`;
+  setNote(note);
+}
+
+// ══════════════════════════════════════════════
+// CH 5 — MATHEMATICS OF FACT
+// ══════════════════════════════════════════════
+function ch5() {
+  const sf = state.v.sf = +el('sl-sf').value;
+  const af = state.v.af = +el('sl-af').value;
+  const rf = state.v.rf = +el('sl-rf').value;
+  const tl = state.v.tl = +el('sl-tl').value;
+  const rl = state.v.rl = +el('sl-rl').value;
+  el('n-sf').textContent = sf.toFixed(1);
+  el('n-af').textContent = af; el('n-rf').textContent = rf;
+  el('n-tl').textContent = tl; el('n-rl').textContent = rl;
+  const um = getUM(), ecf = getECF(), dic = getDIC();
+  el('comp-um').textContent   = um;
+  el('comp-ecf').textContent  = ecf;
+  el('comp-dic').textContent  = dic;
+  el('comp-ecfn').textContent = +ecf>=1.5?'highly adaptive':+ecf>=0.9?'workable balance':'rigidity present';
+  el('comp-dicn').textContent = +dic>=1.5?'tension dominates':+dic<=0.7?'resolution leads':'dynamic tension';
+
+  let note;
+  if (+ecf>=1.5)     note=`An ECF of ${ecf} marks high adaptability — openness to change (${af}) significantly outpaces resistance (${rf}). The UM Number of ${um}, shaped by a Subjective Factor of ${(+sf).toFixed(1)}, reflects a decision space where flexibility is an asset. The DIC of ${dic} ${+dic>=1.2?'shows tension still present — adaptive systems can hold tension productively.':'suggests the system is resolving toward equilibrium.'}`;
+  else if (+ecf>=0.9) note=`Your ECF of ${ecf} shows a workable balance between adaptability and resistance. The UM Number of ${um} carries genuine weight — a Subjective Factor of ${(+sf).toFixed(1)} is amplifying your personal investment. The DIC of ${dic} ${+dic>=1.2?'indicates tension not yet resolved.':'suggests the tension in this work is moving toward resolution.'}`;
+  else               note=`An ECF of ${ecf} signals resistance (${rf}) outpacing adaptability (${af}). The UM Number of ${um} is being inflated by a Subjective Factor of ${(+sf).toFixed(1)} — personal attachment may be making this heavier than it needs to be. The DIC of ${dic} ${+dic>=1.2?'confirms unresolved tension.':'offers some relief — the resolution dimension is holding.'}`;
+  setNote(note);
+}
+
+// ══════════════════════════════════════════════
+// CH 6 — PRACTICAL APPLICATIONS
+// ══════════════════════════════════════════════
+function ch6() {
+  const cd = state.v.cd = +el('sl-cd').value;
+  el('n-cd').textContent = cd;
+  const {dt} = state.v;
+  const adj = dt==='sustained' ? Math.min(10,Math.round(cd*1.2)) : cd;
+  el('comp-cdr').textContent   = cd;
+  el('comp-cdadj').textContent = adj;
+  el('comp-cdadjn').textContent= (dt==='sustained'?'elevated':'standard')+' reading';
+  el('comp-dtlabel').textContent = dt;
+
+  let note;
+  if      (cd>=8) note=`Cognitive dissonance at ${cd} is significant — a wide gap between conviction and action. ${dt==='sustained'?'For a sustained decision, this level of conflict is unsustainable over time. Something will need to shift.':'As a momentary decision, this may pass. But it is worth noting what it is signalling.'}`;
+  else if (cd>=5) note=`A dissonance reading of ${cd} reflects genuine friction between knowing and doing. ${dt==='sustained'?'In a sustained context, this deserves attention — not to eliminate it, but to understand what it is protecting.':'For a momentary decision, some dissonance is appropriate. It signals you are not deciding on autopilot.'}`;
+  else if (cd>=3) note=`Low dissonance at ${cd}. The gap between what you think and what you are doing is narrow. ${dt==='sustained'?'For a sustained decision, alignment between conviction and action is what makes long-term work possible.':'For a momentary decision, this suggests clarity about the choice at hand.'}`;
+  else            note=`Dissonance at ${cd} is very low — near complete internal alignment. ${dt==='sustained'?'This is a strong signal for a sustained decision: you believe in what you are doing. The question is whether this confidence is earned or assumed.':'For a momentary decision, this clarity is useful. Proceed without unnecessary second-guessing.'}`;
+  setNote(note);
+}
+
+function ch6_dt(val) {
+  state.v.dt = val;
+  document.querySelectorAll('.dt-opt').forEach(b => b.classList.toggle('active', b.dataset.val===val));
+  ch6();
+}
+
+// ══════════════════════════════════════════════
+// CH 7 — PERSONAL SYSTEM
+// ══════════════════════════════════════════════
+const SEASONS = {
+  early:      {label:'Early Career',  sub:'Establishing foundations, absorbing, building initial fluency'},
+  building:   {label:'Building',      sub:'Developing a body of work, finding a distinctive voice'},
+  peak:       {label:'Peak',          sub:'Operating with full capacity and established authority'},
+  transition: {label:'Transition',    sub:'Shifting direction, redefining scope or identity'},
+  legacy:     {label:'Legacy',        sub:'Consolidating meaning, passing on, working with long timelines'}
+};
+
+function ch7_notes(key) {
+  const v = state.v;
+  const um=getUM(), ecf=getECF(), dic=getDIC();
+  const notes = {
+    early:      `In early career, a resistance of ${v.rf} is common — attachment to first principles is often protective, not limiting. Your ECF of ${ecf} ${+ecf>=1.0?'is above 1.0, meaning you remain open to revising what you know — the correct configuration for this phase.':'is below 1.0. At this stage, openness to revision matters more than certainty. Examine what you are holding on to.'}`,
+    building:   `In the building phase, an ECF above 1.0 is essential — flexibility is how systems grow. Your ECF of ${ecf} ${+ecf>=1.0?'supports this; you are positioned to adapt as the work develops.':'signals some rigidity. Worth examining what you are holding on to and whether it is earning its place.'} The UM Number of ${um} is your scale of engagement; in the building phase, higher is generally correct.`,
+    peak:       `At peak, the UM Number becomes a diagnostic. Your reading of ${um} — the question is whether the output matches the investment. High UM at peak is appropriate only if the return is commensurate. If intrinsic value (${v.iv}) significantly exceeds perceived (${v.pv}), consider whether your audience has kept pace with you.`,
+    transition: `In transition, intrinsic value leading perceived is often the correct configuration — not all transition work is meant for immediate audience. Your value gap of ${sign(v.iv-v.pv)}${v.iv-v.pv} reads differently here: if intrinsic leads, this may be necessary inner work. If perceived leads, the transition may be primarily external — a rebrand rather than a reformation.`,
+    legacy:     `In legacy work, self-alignment is the primary measure. Everything else is commentary. The Subjective Factor of ${(+v.sf).toFixed(1)} reflects how much personal investment is shaping perception — at this stage, that amplification is expected. The DIC of ${dic} ${+dic>=1.2?'suggests unresolved tension — in legacy work this often reflects the gap between what was intended and what was built.':'suggests resolution, which is what legacy work aspires to.'}`
+  };
+  return notes[key];
+}
+
+function ch7_select(key) {
+  state.v.ls = key;
+  document.querySelectorAll('.season-btn').forEach(b => b.classList.toggle('selected', b.dataset.key===key));
+  el('season-label').textContent = SEASONS[key].label;
+  setNote(ch7_notes(key));
+}
+
+// ══════════════════════════════════════════════
+// CH 8 — GROWTH & SUCCESS
+// ══════════════════════════════════════════════
+function ch8() {
+  const bs = state.v.bs = +el('sl-bs').value;
+  const ps = state.v.ps = +el('sl-ps').value;
+  const sa = state.v.sa = +el('sl-sa').value;
+  el('n-bs').textContent = bs; el('n-ps').textContent = ps; el('n-sa').textContent = sa;
+  const growth = Math.round(((bs+ps+sa)/3)*10);
+  el('gs-value').textContent = growth;
+
+  // Decree Score preview (weighted composite)
+  const {iv,pv,ew,pw,sf,af,rf,cd,dt} = state.v;
+  const vp   = iv*pv;
+  const um   = getUM();
+  const ecf  = +getECF();
+  const vScore = Math.round((vp/100)*25 + (ecf>=1?10:4));
+  const eScore = Math.round(Math.min(30, um/2000*30));
+  const aScore = Math.round(((10-cd)/10)*12 + (dt==='sustained'?5:3));
+  const gScore = Math.round(growth*0.2);
+  el('dp-value').textContent = Math.min(100, vScore+eScore+aScore+gScore);
+
+  let note;
+  if      (sa>=8) note=`Self-alignment at ${sa} confirms what the other numbers suggest: this work is genuinely yours. A growth score of ${growth} reflects a stable and honest relationship between your satisfaction and your values. Continue.`;
+  else if (sa>=5) note=`Self-alignment at ${sa} is honest — there is alignment here, but also room. The work is close to you, not yet fully of you. A growth score of ${growth} in this context reflects progress, not completion. That is the correct reading at this stage.`;
+  else            note=`Self-alignment at ${sa} is the most important number on this page. A growth score of ${growth} can be improved — but alignment cannot be forced. Before optimising anything else, ask what it would take to close the distance between what you are doing and who you are.`;
+  setNote(note);
+}
+
+// ══════════════════════════════════════════════
+// INITS
+// ══════════════════════════════════════════════
+const INITS = [ch1,ch2,ch3,ch4,ch5,ch6,()=>ch7_select(state.v.ls),ch8];
+
+// ══════════════════════════════════════════════
+// CHAPTER TEMPLATES
+// ══════════════════════════════════════════════
+const CHAPTERS = [
+
+  // CH 1
+  () => `
+    ${H.eyebrow(1,'Foundation')}${H.title('Value')}
+    ${H.desc('Every element in your work carries two kinds of worth — the value it holds for you as its maker, and the value others will perceive in it. The distance between these two is where measurement begins.')}
+    ${H.slider('iv','Intrinsic Value','what this means to you, independent of any audience',1,10,1,'iv','ch1()')}
+    ${H.slider('pv','Perceived Value','what you expect others to find meaningful or resonant in this work',1,10,1,'pv','ch1()')}
+    <div class="comp-zone">
+      <div><p class="comp-label">Value product</p><p class="comp-value" id="comp-vp">—</p><p class="comp-note">IV × PV</p></div>
+      <div><p class="comp-label">Value gap</p><p class="comp-value" id="comp-gap">—</p><p class="comp-note" id="comp-gn">—</p></div>
+      <div><p class="comp-label">Alignment</p><p class="comp-value" id="comp-al">—</p><p class="comp-note" id="comp-an">—</p></div>
+    </div>
+    <div class="align-bar"><div class="align-fill" id="al-fill" style="width:50%;background:#1A6BD4"></div></div>
+    ${H.note()}`,
+
+  // CH 2
+  () => `
+    ${H.eyebrow(2,'Foundation')}${H.title('Weight')}
+    ${H.desc('Where a decision lands between feeling and consequence is its weight. Every creative act carries both — the pull of what matters to you, and the gravity of what it will change in the world.')}
+    ${H.slider('ew','Emotional Weight','how much this pulls at feeling, memory, and personal attachment',1,10,1,'ew','ch2()')}
+    ${H.slider('pw','Practical Weight','how much this shapes measurable, real-world outcomes',1,10,1,'pw','ch2()')}
+    <div class="weight-visual">
+      <div class="weight-row">
+        <span class="weight-row-label">Emotional</span>
+        <div class="weight-bar-track"><div class="weight-bar-fill" id="ew-fill" style="width:50%"></div></div>
+        <span class="weight-row-val" id="wv-ew">5</span>
+      </div>
+      <div class="weight-row">
+        <span class="weight-row-label">Practical</span>
+        <div class="weight-bar-track"><div class="weight-bar-fill" id="pw-fill" style="width:50%"></div></div>
+        <span class="weight-row-val" id="wv-pw">5</span>
+      </div>
+    </div>
+    <div class="comp-zone cols-2">
+      <div><p class="comp-label">Weight differential</p><p class="comp-value" id="comp-wdiff">—</p><p class="comp-note" id="comp-wdn">—</p></div>
+      <div><p class="comp-label">Weight harmony</p><p class="comp-value" id="comp-wharm">—</p><p class="comp-note" id="comp-whn">—</p></div>
+    </div>
+    ${H.note()}`,
+
+  // CH 3
+  () => `
+    ${H.eyebrow(3,'Foundation')}${H.title('Balance')}
+    ${H.desc('Balance is not a fixed position. It is the ongoing negotiation between what you carry and what you can sustain — shaped by time, season, and the accumulated weight of prior choices. This chapter synthesises your measures so far.')}
+    <div class="balance-grid">
+      <div class="balance-cell">
+        <p class="balance-cell-label">Value layer avg</p>
+        <p class="balance-cell-value" id="bal-vavg">—</p>
+        <p class="balance-cell-note">gap: <span id="bal-vgap">—</span></p>
+      </div>
+      <div class="balance-cell">
+        <p class="balance-cell-label">Weight layer avg</p>
+        <p class="balance-cell-value" id="bal-wavg">—</p>
+        <p class="balance-cell-note">dominant: <span id="bal-dom">—</span></p>
+      </div>
+    </div>
+    <div class="balance-index-row">
+      <div><p class="bi-label">Balance index</p><p class="bi-desc">value–weight harmony across Ch 1–2</p></div>
+      <p class="bi-value" id="bal-harmony">—</p>
+    </div>
+    <div class="align-bar"><div class="align-fill" id="bal-hfill" style="width:50%;background:#1A6BD4"></div></div>
+    ${H.note()}`,
+
+  // CH 4
+  () => `
+    ${H.eyebrow(4,'Equations')}${H.title('Value & Weight in Creative Processes')}
+    ${H.desc('Creative work contains a third category of value that neither the maker nor the audience fully sees. Hidden value accumulates in the making — in skill acquired, perspective shifted, and the self quietly reformed by the process.')}
+    ${H.slider('hv','Hidden Value','unseen personal rewards: skill gained, perspective shifted, growth, joy',1,10,1,'hv','ch4()')}
+    <div class="comp-zone">
+      <div><p class="comp-label">Extended value</p><p class="comp-value" id="comp-ext">—</p><p class="comp-note">VP + (HV × 5)</p></div>
+      <div><p class="comp-label">Hidden value</p><p class="comp-value" id="comp-hvr">—</p><p class="comp-note">raw score</p></div>
+      <div><p class="comp-label">Creative dividend</p><p class="comp-value" id="comp-div">—</p><p class="comp-note" id="comp-divn">—</p></div>
+    </div>
+    ${H.note()}`,
+
+  // CH 5
+  () => `
+    ${H.eyebrow(5,'Equations')}${H.title('Mathematics of Fact')}
+    ${H.desc('The measures you have set are not merely feelings. They are inputs. From them come three derived truths: the UM Number — the total significance of this element; the ECF — your ratio of flexibility to resistance; and the DIC — the state of tension in this work.')}
+    ${H.slider('sf','Subjective Factor','how much personal bias is amplifying this element in your perception',1.0,2.0,0.1,'sf','ch5()')}
+    ${H.slider('af','Adaptability Factor','your openness to changing course on this',1,10,1,'af','ch5()')}
+    ${H.slider('rf','Resistance Factor','your attachment to how things currently are',1,10,1,'rf','ch5()')}
+    ${H.slider('tl','Tension Level','the degree of contrast or unresolved conflict present in this work',1,10,1,'tl','ch5()')}
+    ${H.slider('rl','Resolution Level','the degree of harmony or resolution already achieved',1,10,1,'rl','ch5()')}
+    <div class="comp-zone">
+      <div><p class="comp-label">UM number</p><p class="comp-value" id="comp-um">—</p><p class="comp-note">VP × W̄ × SF</p></div>
+      <div><p class="comp-label">ECF</p><p class="comp-value" id="comp-ecf">—</p><p class="comp-note" id="comp-ecfn">AF ÷ RF</p></div>
+      <div><p class="comp-label">DIC</p><p class="comp-value" id="comp-dic">—</p><p class="comp-note" id="comp-dicn">T ÷ R</p></div>
+    </div>
+    ${H.note()}`,
+
+  // CH 6
+  () => `
+    ${H.eyebrow(6,'Application')}${H.title('Practical Applications')}
+    ${H.desc('Measurement without application is theory. Here the framework meets the moment — examining the friction between what you know and what you feel, and the difference between a decision made once and one that must be made again.')}
+    ${H.slider('cd','Cognitive Dissonance','how conflicted you feel between what you believe and what you are doing',1,10,1,'cd','ch6()')}
+    <div class="dt-toggle-wrap">
+      <span class="dt-toggle-label">Decision Type</span>
+      <p class="dt-toggle-sub">whether this is a one-time choice or an ongoing commitment</p>
+      <div class="dt-toggle">
+        <button class="dt-opt ${state.v.dt==='momentary'?'active':''}" data-val="momentary" onclick="ch6_dt('momentary')">Momentary</button>
+        <button class="dt-opt ${state.v.dt==='sustained'?'active':''}" data-val="sustained" onclick="ch6_dt('sustained')">Sustained</button>
+      </div>
+    </div>
+    <div class="comp-zone">
+      <div><p class="comp-label">Dissonance</p><p class="comp-value" id="comp-cdr">—</p><p class="comp-note">raw score</p></div>
+      <div><p class="comp-label">Adjusted</p><p class="comp-value" id="comp-cdadj">—</p><p class="comp-note" id="comp-cdadjn">—</p></div>
+      <div><p class="comp-label">Decision type</p><p class="comp-value" style="font-size:13px;padding-top:5px" id="comp-dtlabel">—</p><p class="comp-note">current</p></div>
+    </div>
+    ${H.note()}`,
+
+  // CH 7
+  () => `
+    ${H.eyebrow(7,'Application')}${H.title('Building a Personal System')}
+    ${H.desc('No measure exists outside of season. Where you stand in the arc of your creative life reshapes what the same number means. A resistance of 8 reads differently at the beginning than at the peak.')}
+    <div class="season-grid">
+      ${Object.entries(SEASONS).map(([key,s])=>`
+        <button class="season-btn ${state.v.ls===key?'selected':''}" data-key="${key}" onclick="ch7_select('${key}')">
+          <div><span class="season-btn-name">${s.label}</span><span class="season-btn-desc">${s.sub}</span></div>
+          <span class="season-btn-check">✓</span>
+        </button>`).join('')}
+    </div>
+    <div style="margin-bottom:0.75rem">
+      <p style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-m);margin-bottom:4px">Current season</p>
+      <p style="font-size:14px;font-weight:600;color:var(--text-p)" id="season-label">${SEASONS[state.v.ls].label}</p>
+    </div>
+    ${H.note()}`,
+
+  // CH 8
+  () => `
+    ${H.eyebrow(8,'Growth')}${H.title('Measuring Growth & Success')}
+    ${H.desc('The final measures ask not what this work is, but what it makes of you. Success is not a destination the numbers reveal — it is the ongoing distance between who you are and what your measures demand of you.')}
+    ${H.slider('bs','Balance Satisfaction','how well the different areas of your life coexist right now',1,10,1,'bs','ch8()')}
+    ${H.slider('ps','Personal Satisfaction','how much this work resonates with who you genuinely are',1,10,1,'ps','ch8()')}
+    ${H.slider('sa','Self-Alignment','how closely this reflects your values and long-term vision',1,10,1,'sa','ch8()')}
+    <div class="growth-score-row">
+      <div><p class="gs-label">Growth score</p><p class="gs-note">avg of your three satisfaction measures × 10</p></div>
+      <p class="gs-value" id="gs-value">—<span class="gs-max"> /100</span></p>
+    </div>
+    <div class="decree-preview-row">
+      <p class="dp-label">Decree Score preview</p>
+      <p class="dp-value" id="dp-value">—</p>
+    </div>
+    ${H.note()}`
+];
+
+// ══════════════════════════════════════════════
+// DECREE COMPUTATION
+// ══════════════════════════════════════════════
+function computeDecree() {
+  const {iv,pv,ew,pw,af,rf,tl,rl,cd,dt,bs,ps,sa} = state.v;
+
+  // Foundation (Ch 1–3): value alignment + weight harmony
+  const vAlign = 1 - Math.abs(iv-pv)/9;
+  const wHarm  = Math.min(ew,pw)/Math.max(ew,pw);
+  const foundation = Math.round(vAlign*50 + wHarm*50);
+
+  // Equations (Ch 4–5): ECF quality + resolution ratio
+  const ecf = af/rf;
+  const ecfScore = Math.min(60, (ecf/2)*60);
+  const dicScore = (rl/10)*40;
+  const equations = Math.round(ecfScore + dicScore);
+
+  // Application (Ch 6–7): low dissonance + sustained commitment bonus
+  const cdScore  = ((10-cd)/9)*70;
+  const dtScore  = dt==='sustained' ? 30 : 20;
+  const application = Math.round(cdScore + dtScore);
+
+  // Growth (Ch 8): satisfaction average
+  const growth = Math.round(((bs+ps+sa)/3)*10);
+
+  // Weighted Decree Score
+  const decree = Math.min(100, Math.round(
+    foundation*0.30 + equations*0.30 + application*0.20 + growth*0.20
+  ));
+
+  return { foundation, equations, application, growth, decree };
+}
+
+// ══════════════════════════════════════════════
+// SUMMARY BUILDER (pre-filled templates)
+// ══════════════════════════════════════════════
+function buildSummary() {
+  const v = state.v;
+  const proj  = state.project;
+  const gap   = v.iv - v.pv;
+  const wDiff = v.ew - v.pw;
+  const ecf   = +(v.af/v.rf).toFixed(2);
+  const um    = getUM();
+  const dic   = +getDIC();
+  const paras = [];
+
+  // P1 — Value picture
+  if (gap > 3)
+    paras.push(`${cap(proj)} carries an intrinsic value of ${v.iv} against a perceived value of ${v.pv} — a gap of +${gap}. This work means considerably more to you than you expect others to receive from it. That distance is not a flaw; it is the signature of personal expression over market intent.`);
+  else if (gap < -3)
+    paras.push(`${cap(proj)} shows a perceived value of ${v.pv} against an intrinsic score of ${v.iv}. You believe this will land strongly with others — perhaps more than it moves you personally. Worth sitting with whether this work is fully yours.`);
+  else
+    paras.push(`With an intrinsic value of ${v.iv} and a perceived value of ${v.pv}, your measures sit in close alignment. What you pour into this work is close to what you expect others to find there — a stable, grounded foundation.`);
+
+  // P2 — Weight and balance
+  if (wDiff > 3)
+    paras.push(`The weight of this work is primarily emotional — pulling at feeling, memory, and personal significance more than at measurable outcome. An emotional weight of ${v.ew} against a practical weight of ${v.pw} suggests decisions here will be felt before they are calculated.`);
+  else if (wDiff < -3)
+    paras.push(`Practical weight of ${v.pw} dominates. This work is oriented toward consequence — tangible impact, real results. The emotional dimension (${v.ew}) is present but secondary. Ensure it isn't being crowded out entirely.`);
+  else
+    paras.push(`Emotional and practical weight sit in near balance — ${v.ew} and ${v.pw}. Your decisions here are informed by both feeling and consequence — a rare and sustainable position from which to work.`);
+
+  // P3 — Mathematical layer
+  if (ecf >= 1.5)
+    paras.push(`An ECF of ${ecf} marks you as highly adaptive on this. Your openness to change (${v.af}) significantly outpaces resistance (${v.rf}). The UM Number of ${um} — shaped by a Subjective Factor of ${(+v.sf).toFixed(1)} — reflects a decision space where flexibility is an asset, not a concession.`);
+  else if (ecf >= 0.8)
+    paras.push(`Your ECF of ${ecf} shows a workable balance between adaptability and resistance. The UM Number of ${um} sits at a level that carries genuine weight. The Subjective Factor of ${(+v.sf).toFixed(1)} is amplifying this — your personal investment in the outcome is real.`);
+  else
+    paras.push(`An ECF of ${ecf} signals rigidity — resistance (${v.rf}) is outpacing adaptability (${v.af}). The UM Number of ${um} is being inflated by a Subjective Factor of ${(+v.sf).toFixed(1)}, which means personal attachment may be making this feel heavier than it needs to be. Flexibility here is not defeat.`);
+
+  // P4 — Closing (Self-Alignment)
+  if (v.sa >= 8)
+    paras.push(`The final measure — self-alignment at ${v.sa} — confirms what the other numbers suggest: this work is genuinely yours. Continue.`);
+  else if (v.sa >= 5)
+    paras.push(`Self-alignment at ${v.sa} is honest. There is alignment here, but also room. The work is close to you, not yet fully of you.`);
+  else
+    paras.push(`Self-alignment at ${v.sa} is the most important number on this page. The other measures can be adjusted; this one cannot be forced. Before optimising anything else, ask what it would take to close that distance.`);
+
+  return paras;
+}
+
+// ══════════════════════════════════════════════
+// SHOW DECREE
+// ══════════════════════════════════════════════
+function showDecree() {
+  state.completed = true;
+  document.getElementById('screen-chapter').classList.remove('active');
+  const out = document.getElementById('screen-output');
+  out.classList.add('active');
+
+  const scores = computeDecree();
+  const paras  = buildSummary();
+  const um     = getUM(), ecf = getECF(), dic = getDIC();
+
+  // Header
+  el('out-project-name').textContent = state.project === 'this work'
+    ? 'Open Exploration' : state.project;
+
+  // Score circle animation
+  const circumference = 527.8;
+  const ring = el('score-ring');
+  el('score-num').textContent = scores.decree;
+  // Animate after brief delay
+  setTimeout(() => {
+    ring.style.strokeDashoffset = circumference * (1 - scores.decree/100);
+  }, 80);
+
+  // Phase bars (animate with delay)
+  const phases = ['foundation','equations','application','growth'];
+  phases.forEach((p, i) => {
+    setTimeout(() => {
+      el('pb-'+p).style.width = scores[p]+'%';
+      el('pv-'+p).textContent = scores[p];
+    }, 200 + i*120);
+  });
+
+  // Key numbers
+  el('kn-um').textContent  = um;
+  el('kn-ecf').textContent = ecf;
+  el('kn-dic').textContent = dic;
+
+  // Reflection paragraphs
+  el('reflection-body').innerHTML = paras.map((p, i) =>
+    `<p class="reflection-p">${p}</p>${i < paras.length-1 ? '<div class="reflection-divider"></div>' : ''}`
+  ).join('');
+
+  // Store for copy
+  state.summary = paras.join('\n\n');
+  saveSession();
+}
+
+// ══════════════════════════════════════════════
+// OUTPUT ACTIONS
+// ══════════════════════════════════════════════
+function copyReflection() {
+  const text = state.summary || '';
+  navigator.clipboard.writeText(text).then(() => {
+    const c = el('copy-confirm');
+    c.classList.add('show');
+    setTimeout(() => c.classList.remove('show'), 2000);
+  }).catch(() => {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    const c = el('copy-confirm');
+    c.classList.add('show');
+    setTimeout(() => c.classList.remove('show'), 2000);
+  });
+}
+
+function backToMeasures() {
+  document.getElementById('screen-output').classList.remove('active');
+  document.getElementById('screen-chapter').classList.add('active');
+  renderChapter(state.chapter);
+}
+
+function startAgain() {
+  document.getElementById('screen-output').classList.remove('active');
+  state.chapter = 0;
+  state.completed = false;
+  state.v = { iv:5,pv:5,ew:5,pw:5,hv:5,sf:1.5,af:5,rf:5,tl:5,rl:5,cd:5,dt:'momentary',ls:'building',bs:5,ps:5,sa:5 };
+  clearSession();
+  el('ob-continue').style.display = 'none';
+  document.getElementById('screen-onboarding').classList.add('active');
+  document.getElementById('project-name').value = '';
+  document.getElementById('start-btn').disabled = true;
+  document.documentElement.style.setProperty('--accent', '#1A6BD4');
+}
+
+// ══════════════════════════════════════════════
+// PHASE 4: PERSISTENT STORAGE
+// ══════════════════════════════════════════════
+const STORAGE_KEY = 'decree-session-v1';
+
+state.completed = false;
+
+async function saveSession() {
+  try {
+    await window.storage.set(STORAGE_KEY, JSON.stringify({
+      project:   state.project,
+      mode:      state.mode,
+      v:         state.v,
+      chapter:   state.chapter,
+      completed: state.completed,
+      savedAt:   new Date().toISOString()
+    }));
+  } catch(e) { /* storage unavailable outside Claude artifacts */ }
+}
+
+async function loadSession() {
+  try {
+    const result = await window.storage.get(STORAGE_KEY);
+    if (!result) return null;
+    return JSON.parse(result.value);
+  } catch(e) { return null; }
+}
+
+async function clearSession() {
+  try { await window.storage.delete(STORAGE_KEY); } catch(e) {}
+}
+
+// ── INIT: check for saved session on load
+(async () => {
+  const saved = await loadSession();
+  if (!saved) return;
+  const banner = el('ob-continue');
+  if (!banner) return;
+
+  el('ob-continue-project').textContent =
+    saved.project && saved.project !== 'this work' ? saved.project : 'Open Exploration';
+
+  const date = saved.savedAt ? new Date(saved.savedAt) : null;
+  const dateStr = date
+    ? date.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})
+    : 'previously';
+
+  if (saved.completed) {
+    const scores = (() => {
+      // temporarily swap state to compute score for display
+      const old = {...state.v};
+      Object.assign(state.v, saved.v);
+      const s = computeDecree();
+      Object.assign(state.v, old);
+      return s;
+    })();
+    el('ob-continue-meta').textContent =
+      `Decree Score ${scores.decree} · measured ${dateStr}`;
+    banner.querySelector('.ob-continue-btn').textContent = 'View your decree →';
+  } else {
+    const chNum = (saved.chapter || 0) + 1;
+    el('ob-continue-meta').textContent =
+      `Chapter ${chNum} of 8 · last measured ${dateStr}`;
+    banner.querySelector('.ob-continue-btn').textContent = `Continue from Ch ${chNum} →`;
+  }
+
+  banner._saved = saved;
+  banner.style.display = 'block';
+})();
+
+function continueSession() {
+  const saved = el('ob-continue')._saved;
+  if (!saved) return;
+
+  state.project   = saved.project || 'this work';
+  state.mode      = saved.mode    || 'project';
+  state.completed = saved.completed || false;
+  Object.assign(state.v, saved.v || {});
+  state.chapter = saved.chapter || 0;
+
+  el('screen-onboarding').classList.remove('active');
+
+  if (saved.completed) {
+    showDecree();
+  } else {
+    el('screen-chapter').classList.add('active');
+    renderChapter(state.chapter);
+  }
+}
+
+function dismissContinue() {
+  const banner = el('ob-continue');
+  banner.style.display = 'none';
+  clearSession();
+}
+
+// ══════════════════════════════════════════════
+// PHASE 4: FREE EXPLORE MODE
+// ══════════════════════════════════════════════
+function updateDotClickability() {
+  const badge = el('free-badge-wrap');
+  if (badge) badge.style.display = state.completed ? 'block' : 'none';
+
+  document.querySelectorAll('.ch-dot').forEach((d, i) => {
+    if (state.completed) {
+      d.classList.add('clickable');
+      d.onclick = () => { state.chapter = i; renderChapter(i); };
+      d.title = `Chapter ${i+1}`;
+    } else {
+      d.classList.remove('clickable');
+      d.onclick = null;
+      d.title = '';
+    }
+  });
+}
+
+// ══════════════════════════════════════════════
+
+// ── PDF EXPORT
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    if (document.querySelector(`script[src="${src}"]`)) { res(); return; }
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+
+async function generatePDF() {
+  const btn = el('pdf-btn');
+  if (btn) { btn.textContent = 'Generating…'; btn.disabled = true; }
+
+  try {
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+
+    const W = 595.28, H = 841.89, margin = 44, col = W - margin * 2;
+    const scores  = computeDecree();
+    const paras   = buildSummary();
+    const um = getUM(), ecf = getECF(), dic = getDIC();
+    const projName = state.project === 'this work' ? 'Open Exploration' : state.project;
+
+    // PALETTE
+    const BG     = [12,  15,  19];
+    const SURF   = [17,  21,  32];
+    const TEXTP  = [232, 237, 242];
+    const TEXTS  = [86,  98,  108];
+    const TEXTM  = [62,  74,  84];
+    const COBALT = [26,  107, 212];
+    const CYAN   = [20,  168, 200];
+    const POWDER = [106, 159, 212];
+    const TEAL   = [46,  196, 176];
+    const BLUE   = [74,  143, 204];
+
+    const f  = (...c) => doc.setFillColor(...c);
+    const d  = (...c) => doc.setDrawColor(...c);
+    const t  = (...c) => doc.setTextColor(...c);
+    const fr = (x,y,w,h) => doc.rect(x,y,w,h,'F');
+    const ln = (x1,y1,x2,y2) => doc.line(x1,y1,x2,y2);
+
+    let y = 0;
+
+    function newPage() {
+      doc.addPage();
+      f(...BG); fr(0, 0, W, H);
+    }
+    function checkY(need) {
+      if (y + need > H - 50) { newPage(); y = 44; }
+    }
+
+    // ── BACKGROUND
+    f(...BG); fr(0, 0, W, H);
+
+    // ── TOP ACCENT BAR
+    f(...BLUE); fr(0, 0, W, 3);
+
+    // ── HEADER
+    y = 34;
+    doc.setFont('helvetica','normal'); doc.setFontSize(6.5); t(...TEXTM);
+    doc.text('THE DECREES OF MEASURE', margin, y);
+    const dateStr = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+    doc.text(dateStr, W - margin, y, {align:'right'});
+
+    y += 26;
+    doc.setFont('times','italic'); doc.setFontSize(28); t(...TEXTP);
+    doc.text(doc.splitTextToSize(projName, col - 10)[0], margin, y);
+
+    y += 8;
+    d(...TEXTM); doc.setLineWidth(0.25); ln(margin, y, margin+col, y);
+    y += 28;
+
+    // ── DECREE SCORE BOX
+    f(...SURF); doc.roundedRect(margin, y, col, 86, 5, 5, 'F');
+
+    doc.setFont('helvetica','normal'); doc.setFontSize(7); t(...TEXTM);
+    doc.text('DECREE SCORE', margin+18, y+16);
+
+    doc.setFont('helvetica','bold'); doc.setFontSize(58); t(...TEXTP);
+    doc.text(String(scores.decree), margin+18, y+66);
+
+    const scoreW = doc.getTextWidth(String(scores.decree));
+    doc.setFont('helvetica','normal'); doc.setFontSize(15); t(...TEXTS);
+    doc.text('/ 100', margin+18+scoreW+5, y+66);
+
+    const descLabel = scores.decree>=80?'Strongly aligned':scores.decree>=60?'In good measure':scores.decree>=40?'Tension present':'Significant friction';
+    doc.setFont('times','italic'); doc.setFontSize(13); t(...TEXTS);
+    doc.text(descLabel, W-margin-18, y+66, {align:'right'});
+
+    const seasonMap = {early:'Early Career',building:'Building',peak:'Peak',transition:'Transition',legacy:'Legacy'};
+    const seasonLine = (seasonMap[state.v.ls]||'Building')+' · '+(state.v.dt==='sustained'?'Sustained':'Momentary');
+    doc.setFont('helvetica','normal'); doc.setFontSize(7); t(...TEXTM);
+    doc.text(seasonLine, W-margin-18, y+16, {align:'right'});
+
+    y += 102;
+
+    // ── PHASE BREAKDOWN
+    doc.setFont('helvetica','normal'); doc.setFontSize(7); t(...TEXTM);
+    doc.text('PHASE SCORES', margin, y);
+    y += 13;
+
+    const phases = [
+      {label:'Foundation',  color:COBALT,  score:scores.foundation },
+      {label:'Equations',   color:CYAN,    score:scores.equations  },
+      {label:'Application', color:POWDER,  score:scores.application},
+      {label:'Growth',      color:TEAL,    score:scores.growth     },
+    ];
+    const barX=margin+72, barW=col-92;
+
+    phases.forEach(p => {
+      doc.setFont('helvetica','normal'); doc.setFontSize(8); t(...TEXTS);
+      doc.text(p.label, margin, y+6);
+      f(40,50,60); fr(barX, y+2.5, barW, 2.5);
+      f(...p.color); fr(barX, y+2.5, (p.score/100)*barW, 2.5);
+      doc.setFont('helvetica','bold'); doc.setFontSize(8); t(...TEXTP);
+      doc.text(String(p.score), W-margin, y+6, {align:'right'});
+      y += 17;
+    });
+
+    y += 14;
+
+    // ── KEY NUMBERS
+    const cellW = col/3;
+    const knums = [
+      {label:'UM NUMBER', value:String(um),  note:'total significance'},
+      {label:'ECF',        value:String(ecf), note:'adaptability ratio'},
+      {label:'DIC',        value:String(dic), note:'tension ÷ resolution'},
+    ];
+    f(...SURF); doc.roundedRect(margin, y, col, 52, 4, 4, 'F');
+    knums.forEach((kn,i) => {
+      const cx = margin+i*cellW+12;
+      if (i>0) { d(40,50,60); doc.setLineWidth(0.3); ln(margin+i*cellW, y+6, margin+i*cellW, y+46); }
+      doc.setFont('helvetica','normal'); doc.setFontSize(6.5); t(...TEXTM);
+      doc.text(kn.label, cx, y+14);
+      doc.setFont('helvetica','bold'); doc.setFontSize(17); t(...TEXTP);
+      doc.text(kn.value, cx, y+35);
+      doc.setFont('helvetica','normal'); doc.setFontSize(6.5); t(...TEXTM);
+      doc.text(kn.note, cx, y+47);
+    });
+
+    y += 66;
+
+    // ── REFLECTION
+    d(...COBALT); doc.setLineWidth(0.4); ln(margin, y, margin+col, y);
+    y += 14;
+    doc.setFont('helvetica','normal'); doc.setFontSize(7); t(...TEXTM);
+    doc.text('YOUR REFLECTION', margin, y);
+    y += 16;
+
+    const lineH = 13.5;
+    paras.forEach((para, i) => {
+      doc.setFont('times','normal'); doc.setFontSize(10.5); t(...TEXTS);
+      const lines = doc.splitTextToSize(para, col);
+      checkY(lines.length*lineH+24);
+      lines.forEach(line => { doc.text(line, margin, y); y += lineH; });
+      if (i < paras.length-1) {
+        y += 8; checkY(20);
+        f(...TEXTM); doc.ellipse(W/2, y, 1.2, 1.2, 'F');
+        y += 16;
+      }
+    });
+
+    // ── FOOTER (every page)
+    const totalPages = doc.getNumberOfPages();
+    for (let p = 1; p <= totalPages; p++) {
+      doc.setPage(p);
+      d(...TEXTM); doc.setLineWidth(0.25); ln(margin, H-28, margin+col, H-28);
+      doc.setFont('helvetica','normal'); doc.setFontSize(6.5); t(...TEXTM);
+      doc.text('The Decrees of Measure · A personal instrument', margin, H-16);
+      doc.text(`${p} / ${totalPages}`, W-margin, H-16, {align:'right'});
+    }
+
+    // ── SAVE
+    const slug = projName.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30);
+    doc.save(`decree-${slug||'score'}.pdf`);
+
+  } catch(err) {
+    console.error('PDF error:', err);
+  } finally {
+    if (btn) { btn.textContent = 'Download PDF'; btn.disabled = false; }
+  }
+}
+
+
+function el(id) { return document.getElementById(id); }
+function sign(n) { return n>=0?'+':''; }
+function cap(s) { return s.charAt(0).toUpperCase()+s.slice(1); }
+function bar(id, pct, color) {
+  const f = el(id);
+  if (!f) return;
+  f.style.width = pct+'%';
+  f.style.backgroundColor = color;
+}
+
+// Expose for inline handlers
+Object.assign(window, {ch1,ch2,ch3,ch4,ch5,ch6,ch6_dt,ch7_select,ch8,copyReflection,backToMeasures,startAgain,continueSession,dismissContinue,generatePDF});
+</script>
+</body>
+</html>
